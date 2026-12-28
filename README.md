@@ -48,19 +48,13 @@ d/dx(x**2 + 3*x - 1)
 1. [pedagogical] sum-rule: d/dx(x**2 + 3*x - 1) -> d/dx(x**2) + d/dx(3*x) + d/dx(-1)
 2. [core] power-rule: d/dx(x**2) -> 2*x**1*d/dx(x)
 3. [trivial] variable-rule: d/dx(x) -> 1
-4. [core] product-rule: d/dx(3*x) -> d/dx(3)*x + 3*d/dx(x)
-5. [trivial] constant-rule: d/dx(3) -> 0
-6. [trivial] variable-rule: d/dx(x) -> 1
-7. [core] product-rule: d/dx(-1) -> d/dx(-1)*1 - d/dx(1)
-8. [trivial] constant-rule: d/dx(-1) -> 0
-9. [trivial] constant-rule: d/dx(1) -> 0
-10. [trivial] power-identities: x**1 -> x
-11. [pedagogical] collect-like-factors: 2*x*1 -> 2*x
-12. [trivial] product-identities: 0*x -> 0
-13. [pedagogical] collect-like-factors: 3*1 -> 3
-14. [pedagogical] collect-like-factors: 0*1 -> 0
-15. [pedagogical] collect-like-factors: -0 -> 0
-16. [pedagogical] collect-like-terms: 2*x + 0 + 3 + 0 + 0 -> 2*x + 3
+4. [core] constant-multiple-rule: d/dx(3*x) -> 3*d/dx(x)
+5. [trivial] variable-rule: d/dx(x) -> 1
+6. [trivial] constant-rule: d/dx(-1) -> 0
+7. [trivial] power-identities: x**1 -> x
+8. [pedagogical] collect-like-factors: 2*x*1 -> 2*x
+9. [pedagogical] collect-like-factors: 3*1 -> 3
+10. [pedagogical] collect-like-terms: 2*x + 3 + 0 -> 2*x + 3
 => 2*x + 3
 ```
 
