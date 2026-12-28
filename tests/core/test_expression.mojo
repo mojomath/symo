@@ -93,6 +93,22 @@ def test_builders_collapse_trivial() raises:
     assert_true(Expression.add(terms^) == x)
 
 
+def test_contains_symbol() raises:
+    """`contains_symbol` finds symbols at any depth, but not function names."""
+    var x = Expression.symbol("x")
+    var y = Expression.symbol("y")
+    var arguments = List[Expression]()
+    arguments.append(y**2)
+    var sin_y2 = Expression.function("sin", arguments^)
+    assert_true(x.contains_symbol("x"))
+    assert_false(y.contains_symbol("x"))
+    assert_false(Expression.number(3).contains_symbol("x"))
+    assert_true((3 * x + sin_y2).contains_symbol("x"))
+    assert_true(sin_y2.contains_symbol("y"))
+    assert_false(sin_y2.contains_symbol("x"))
+    assert_false(sin_y2.contains_symbol("sin"))
+
+
 def main() raises:
     test_symbol_and_number_printing()
     test_polynomial_printing()
@@ -102,4 +118,5 @@ def main() raises:
     test_add_and_mul_flatten()
     test_structural_equality()
     test_builders_collapse_trivial()
+    test_contains_symbol()
     print("core: all tests passed")

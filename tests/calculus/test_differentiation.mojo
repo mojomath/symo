@@ -57,7 +57,9 @@ def test_product_rule() raises:
     var x = Expression.symbol("x")
     var y = Expression.symbol("y")
     assert_equal(String(differentiate(x * y, "x")), "y")
-    assert_equal(String(differentiate(x**2 * y, "x")), "2*x*y")
+    # The constant-multiple rule pulls `y` to the front; without canonical
+    # ordering, simplify keeps that order.
+    assert_equal(String(differentiate(x**2 * y, "x")), "2*y*x")
 
 
 def test_chain_rule_functions() raises:

@@ -22,9 +22,12 @@
 rules:
 
 - constants differentiate to `0`; the differentiation variable to `1` and any
-  other symbol to `0`;
+  other symbol to `0`; any compound subexpression free of the variable (e.g.
+  `y**2`, or the `(-1)*1` encoding `-1`) is likewise a constant;
 - the sum rule for `Add`;
-- the product rule for `Multiply`;
+- the constant-multiple rule for a `Multiply` with factors free of the
+  variable (`d(c*u) = c*d(u)`), and the product rule for the remaining
+  factors;
 - the power rule for `Power` (with the general `u**v` case handled via `log`);
 - the chain rule for elementary `Function` nodes (`sin`, `cos`, `exp`, `log`,
   `sqrt`).
@@ -210,6 +213,19 @@ def _differentiate(
                 Expression.number(0),
             )
         return Expression.number(0)
+    # A compound expression that does not involve the variable is a constant
+    # with respect to it, e.g. `y**2`, `sin(2)`, or the `(-1)*1` that encodes
+    # `-1`. Short-circuit here instead of applying a structural rule (product,
+    # power, chain) to a constant.
+    if not expression.contains_symbol(variable):
+        if trace.wants(StepTag.TRIVIAL):
+            trace.record(
+                StepTag.TRIVIAL,
+                "constant-rule",
+                _pending(variable, expression),
+                Expression.number(0),
+            )
+        return Expression.number(0)
     if k == ExpressionKind.ADD:
         return _differentiate_sum(expression, variable, trace)
     if k == ExpressionKind.MULTIPLY:
@@ -261,10 +277,12 @@ def _differentiate_sum(
 def _differentiate_product(
     expression: Expression, variable: String, mut trace: Trace
 ) raises -> Expression:
-    """Applies the product rule to an n-ary product.
+    """Applies the constant-multiple rule, then the product rule, to an n-ary
+    product.
 
-    For factors `f0 * f1 * ... * f_{n-1}`, the derivative is the sum over `i` of
-    the product with `f_i` replaced by its derivative.
+    Factors free of the variable are pulled out first: `d(c*u) = c * d(u)`.
+    For the remaining factors `f0 * f1 * ... * f_{n-1}`, the derivative is the
+    sum over `i` of the product with `f_i` replaced by its derivative.
 
     Args:
         expression: The `Multiply` expression.
@@ -277,6 +295,29 @@ def _differentiate_product(
     Raises:
         Error: If a function has no known derivative rule.
     """
+    # Constant-multiple rule: d(c*u) = c * d(u), where `c` collects every
+    # factor free of the variable. The caller has already ruled out a product
+    # with no variable factor at all.
+    var constant_factors = List[Expression]()
+    var variable_factors = List[Expression]()
+    for i in range(expression.num_arguments()):
+        var factor = expression.argument(i)
+        if factor.contains_symbol(variable):
+            variable_factors.append(factor^)
+        else:
+            constant_factors.append(factor^)
+    if len(constant_factors) > 0:
+        var constant = Expression.multiply(constant_factors^)
+        var u = Expression.multiply(variable_factors^)
+        if trace.wants(StepTag.CORE):
+            trace.record(
+                StepTag.CORE,
+                "constant-multiple-rule",
+                _pending(variable, expression),
+                constant * _pending(variable, u),
+            )
+        return constant * _differentiate(u, variable, trace)
+
     var n = expression.num_arguments()
     if trace.wants(StepTag.CORE):
         var pending_terms = List[Expression]()

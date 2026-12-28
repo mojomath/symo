@@ -99,13 +99,61 @@ def test_power_rule_step() raises:
 def test_product_rule_step() raises:
     """The product rule records a textbook-style pending derivative."""
     var x = Expression.symbol("x")
-    var y = Expression.symbol("y")
-    var d = differentiate(x * y, "x", detail=1)
-    assert_equal(String(d.result), "y")
-    assert_equal(d.trace.num_steps(), 1)
+    var d = differentiate(x * _unary("sin", x), "x", detail=1)
     assert_equal(d.trace.step(0).rule(), "product-rule")
-    assert_equal(String(d.trace.step(0).before()), "d/dx(x*y)")
-    assert_equal(String(d.trace.step(0).after()), "d/dx(x)*y + x*d/dx(y)")
+    assert_equal(String(d.trace.step(0).before()), "d/dx(x*sin(x))")
+    assert_equal(
+        String(d.trace.step(0).after()), "d/dx(x)*sin(x) + x*d/dx(sin(x))"
+    )
+
+
+def test_constant_multiple_rule_step() raises:
+    """Factors free of the variable are pulled out instead of entering the
+    product rule."""
+    var x = Expression.symbol("x")
+    var y = Expression.symbol("y")
+    var d = differentiate(3 * x, "x", detail=1)
+    assert_equal(String(d.result), "3")
+    assert_equal(d.trace.num_steps(), 1)
+    assert_equal(d.trace.step(0).rule(), "constant-multiple-rule")
+    assert_equal(String(d.trace.step(0).before()), "d/dx(3*x)")
+    assert_equal(String(d.trace.step(0).after()), "3*d/dx(x)")
+
+    # Several constant factors are grouped; the rest goes to the product rule.
+    var d2 = differentiate(y * x * _unary("sin", x), "x", detail=1)
+    assert_equal(d2.trace.num_steps(), 3)
+    assert_equal(d2.trace.step(0).rule(), "constant-multiple-rule")
+    assert_equal(String(d2.trace.step(0).after()), "y*d/dx(x*sin(x))")
+    assert_equal(d2.trace.step(1).rule(), "product-rule")
+    assert_equal(d2.trace.step(2).rule(), "chain-rule")
+
+
+def test_compound_constant_is_one_step() raises:
+    """A compound subexpression free of the variable takes the constant rule
+    in a single step, with no product/power/chain rule applied to it."""
+    var x = Expression.symbol("x")
+    var y = Expression.symbol("y")
+    var d = differentiate(x - 1, "x", detail=3)
+    assert_equal(String(d.result), "1")
+    for i in range(d.trace.num_steps()):
+        assert_true(d.trace.step(i).rule() != "product-rule")
+    assert_equal(String(d.trace.step(2).before()), "d/dx(-1)")
+    assert_equal(d.trace.step(2).rule(), "constant-rule")
+
+    var d2 = differentiate(_unary("sin", y**2), "x", detail=3)
+    assert_equal(String(d2.result), "0")
+    assert_equal(d2.trace.num_steps(), 1)
+    assert_equal(d2.trace.step(0).rule(), "constant-rule")
+
+
+def test_readme_example_steps() raises:
+    """The README's worked example: the full rule sequence at detail 1."""
+    var x = Expression.symbol("x")
+    var d = differentiate(x**2 + 3 * x - 1, "x", detail=1)
+    assert_equal(String(d.result), "2*x + 3")
+    assert_equal(d.trace.num_steps(), 2)
+    assert_equal(d.trace.step(0).rule(), "power-rule")
+    assert_equal(d.trace.step(1).rule(), "constant-multiple-rule")
 
 
 def test_chain_rule_before_inner_step() raises:
@@ -211,6 +259,9 @@ def main() raises:
     test_traced_result_matches_untraced()
     test_power_rule_step()
     test_product_rule_step()
+    test_constant_multiple_rule_step()
+    test_compound_constant_is_one_step()
+    test_readme_example_steps()
     test_chain_rule_before_inner_step()
     test_sum_rule_step_at_detail_two()
     test_simplify_collect_like_terms()
