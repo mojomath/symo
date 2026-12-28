@@ -552,6 +552,25 @@ struct Expression(Copyable, Movable, Writable):
         """
         return self._arguments[index].copy()
 
+    def contains_symbol(self, name: String) -> Bool:
+        """Reports whether a symbol occurs anywhere in this expression.
+
+        A `Function` node's own name is not a symbol, so `sin(y)` does not
+        contain `sin`.
+
+        Args:
+            name: The symbol name to look for.
+
+        Returns:
+            `True` if some `Symbol` leaf in the tree is named `name`.
+        """
+        if self._kind == ExpressionKind.SYMBOL:
+            return self._name == name
+        for i in range(len(self._arguments)):
+            if self._arguments[i].contains_symbol(name):
+                return True
+        return False
+
     # ===------------------------------------------------------------------=== #
     # Output dunders and type-transfer methods
     # ===------------------------------------------------------------------=== #
